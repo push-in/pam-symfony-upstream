@@ -25,6 +25,7 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Runtime\Internal\MissingDotenv;
 use Symfony\Component\Runtime\Internal\SymfonyErrorHandler;
 use Symfony\Component\Runtime\Runner\FrankenPhpWorkerRunner;
+use Symfony\Component\Runtime\Runner\PamWorkerRunner;
 use Symfony\Component\Runtime\Runner\Symfony\ConsoleApplicationRunner;
 use Symfony\Component\Runtime\Runner\Symfony\HttpKernelRunner;
 use Symfony\Component\Runtime\Runner\Symfony\ResponseRunner;
@@ -53,7 +54,7 @@ class_exists(MissingDotenv::class, false) || class_exists(Dotenv::class) || clas
  *
  * When the application is an HttpKernelInterface or Response and "FRANKENPHP_WORKER" is truthy,
  * a FrankenPhpWorkerRunner is used. For HttpKernelInterface, "FRANKENPHP_RESET_KERNEL" additionally
- * clones the kernel after each request.
+ * clones the kernel after each request. When "PAM_WORKER" is truthy instead, a PamWorkerRunner is used.
  *
  * When the "symfony/dotenv" component is installed, .env files are loaded.
  * When "symfony/error-handler" is installed, it is registered in debug mode.
@@ -183,12 +184,20 @@ class SymfonyRuntime extends GenericRuntime
                 return new FrankenPhpWorkerRunner($application, $this->options['worker_loop_max']);
             }
 
+            if (filter_var($_SERVER['PAM_WORKER'] ?? false, \FILTER_VALIDATE_BOOL)) {
+                return new PamWorkerRunner($application, $this->options['worker_loop_max']);
+            }
+
             return new HttpKernelRunner($application, $this->resolveType(Request::class), $this->options['debug'] ?? false);
         }
 
         if ($application instanceof Response) {
             if (filter_var($_SERVER['FRANKENPHP_WORKER'] ?? false, \FILTER_VALIDATE_BOOL)) {
                 return new FrankenPhpWorkerRunner($application, $this->options['worker_loop_max']);
+            }
+
+            if (filter_var($_SERVER['PAM_WORKER'] ?? false, \FILTER_VALIDATE_BOOL)) {
+                return new PamWorkerRunner($application, $this->options['worker_loop_max']);
             }
 
             return new ResponseRunner($application);

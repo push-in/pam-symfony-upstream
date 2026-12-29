@@ -15,15 +15,17 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\RawInputInterface;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Runtime\Runner\FrankenPhpWorkerRunner;
+use Symfony\Component\Runtime\Runner\PamWorkerRunner;
 use Symfony\Component\Runtime\SymfonyRuntime;
 
 class SymfonyRuntimeTest extends TestCase
 {
     protected function tearDown(): void
     {
-        unset($_SERVER['FRANKENPHP_WORKER'], $_SERVER['FRANKENPHP_LOOP_MAX']);
+        unset($_SERVER['FRANKENPHP_WORKER'], $_SERVER['FRANKENPHP_LOOP_MAX'], $_SERVER['PAM_WORKER']);
     }
 
     public function testGetRunner()
@@ -37,6 +39,26 @@ class SymfonyRuntimeTest extends TestCase
             $this->assertNotInstanceOf(FrankenPhpWorkerRunner::class, $runtime->getRunner($application));
             $_SERVER['FRANKENPHP_WORKER'] = 1;
             $this->assertInstanceOf(FrankenPhpWorkerRunner::class, $runtime->getRunner($application));
+        } finally {
+            restore_error_handler();
+            restore_exception_handler();
+        }
+    }
+
+    public function testGetRunnerForPamWorker()
+    {
+        $application = $this->createStub(HttpKernelInterface::class);
+
+        $runtime = new SymfonyRuntime();
+
+        try {
+            $this->assertNotInstanceOf(PamWorkerRunner::class, $runtime->getRunner($application));
+            $this->assertNotInstanceOf(PamWorkerRunner::class, $runtime->getRunner(new Response()));
+            $_SERVER['PAM_WORKER'] = '1';
+            $this->assertInstanceOf(PamWorkerRunner::class, $runtime->getRunner($application));
+            $this->assertInstanceOf(PamWorkerRunner::class, $runtime->getRunner(new Response()));
+            $_SERVER['PAM_WORKER'] = '0';
+            $this->assertNotInstanceOf(PamWorkerRunner::class, $runtime->getRunner($application));
         } finally {
             restore_error_handler();
             restore_exception_handler();

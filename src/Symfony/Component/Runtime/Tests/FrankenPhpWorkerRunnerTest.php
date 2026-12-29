@@ -19,17 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
-use Symfony\Component\HttpKernel\KernelInterface;
-use Symfony\Component\HttpKernel\TerminableInterface;
 use Symfony\Component\Runtime\Runner\FrankenPhpWorkerRunner;
-
-interface TestAppInterface extends HttpKernelInterface, TerminableInterface
-{
-}
-
-interface TestKernelInterface extends KernelInterface, TerminableInterface
-{
-}
 
 class FrankenPhpWorkerRunnerTest extends TestCase
 {

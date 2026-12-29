@@ -4,6 +4,7 @@ CHANGELOG
 8.3
 ---
 
+ * Add `PamWorkerRunner`, used when the `PAM_WORKER` env var is truthy, to serve the application from PAM workers
  * Boot the kernel in `FrankenPhpWorkerRunner` before waiting for each request
 
 8.2
