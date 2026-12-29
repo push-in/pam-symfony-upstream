@@ -47,6 +47,7 @@ class_exists(MissingDotenv::class, false) || class_exists(Dotenv::class) || clas
  *  - "dotenv_extra_paths" to define a list of additional dot-env files
  *  - "worker_loop_max" to define the number of requests after which the worker must restart;
  *    use 0 or a negative integer to never restart. Falls back to the "FRANKENPHP_LOOP_MAX" env var, defaults to 500.
+ *    PAM workers get it only when it is set: otherwise PAM's process manager recycles them.
  *
  * When the "debug" / "env" options are not defined, they will fallback to the
  * "APP_DEBUG" / "APP_ENV" environment variables, and to the "--env|-e" / "--no-debug"
@@ -81,6 +82,7 @@ class SymfonyRuntime extends GenericRuntime
     private readonly Application $console;
     private readonly Command $command;
     private readonly Request $request;
+    private readonly bool $workerLoopMaxIsSet;
 
     /**
      * @param array{
@@ -173,8 +175,18 @@ class SymfonyRuntime extends GenericRuntime
         }
 
         $options['worker_loop_max'] = (int) ($workerLoopMax ?? 500);
+        $this->workerLoopMaxIsSet = null !== $workerLoopMax;
 
         parent::__construct($options);
+    }
+
+    /**
+     * PAM recycles its workers in its process manager, as RoadRunner does in its server,
+     * so only a limit set explicitly is passed to the PAM runner.
+     */
+    private function getPamWorkerLoopMax(): int
+    {
+        return $this->workerLoopMaxIsSet ? $this->options['worker_loop_max'] : 0;
     }
 
     public function getRunner(?object $application): RunnerInterface
@@ -185,7 +197,7 @@ class SymfonyRuntime extends GenericRuntime
             }
 
             if (filter_var($_SERVER['PAM_WORKER'] ?? false, \FILTER_VALIDATE_BOOL)) {
-                return new PamWorkerRunner($application, $this->options['worker_loop_max']);
+                return new PamWorkerRunner($application, $this->getPamWorkerLoopMax());
             }
 
             return new HttpKernelRunner($application, $this->resolveType(Request::class), $this->options['debug'] ?? false);
@@ -197,7 +209,7 @@ class SymfonyRuntime extends GenericRuntime
             }
 
             if (filter_var($_SERVER['PAM_WORKER'] ?? false, \FILTER_VALIDATE_BOOL)) {
-                return new PamWorkerRunner($application, $this->options['worker_loop_max']);
+                return new PamWorkerRunner($application, $this->getPamWorkerLoopMax());
             }
 
             return new ResponseRunner($application);

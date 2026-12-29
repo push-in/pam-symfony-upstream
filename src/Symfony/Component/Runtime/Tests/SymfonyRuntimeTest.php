@@ -101,6 +101,28 @@ class SymfonyRuntimeTest extends TestCase
         }
     }
 
+    #[TestWith([[], null, 0])]
+    #[TestWith([['worker_loop_max' => 500], null, 500])]
+    #[TestWith([[], '500', 500])]
+    public function testPamWorkerLoopMaxIsPassedOnlyWhenSet(array $options, ?string $frankenPhpLoopMax, int $expected)
+    {
+        $_SERVER['PAM_WORKER'] = '1';
+        if (null !== $frankenPhpLoopMax) {
+            $_SERVER['FRANKENPHP_LOOP_MAX'] = $frankenPhpLoopMax;
+        }
+        $loopMax = new \ReflectionProperty(PamWorkerRunner::class, 'loopMax');
+
+        $runtime = new SymfonyRuntime($options);
+
+        try {
+            $this->assertSame($expected, $loopMax->getValue($runtime->getRunner($this->createStub(HttpKernelInterface::class))));
+            $this->assertSame($expected, $loopMax->getValue($runtime->getRunner(new Response())));
+        } finally {
+            restore_error_handler();
+            restore_exception_handler();
+        }
+    }
+
     public function testFrankenPhpLoopMaxEnvVarInvalidThrows()
     {
         $_SERVER['FRANKENPHP_LOOP_MAX'] = 'not-a-number';

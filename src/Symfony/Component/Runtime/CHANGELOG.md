@@ -4,7 +4,7 @@ CHANGELOG
 8.3
 ---
 
- * Add `PamWorkerRunner`, used when the `PAM_WORKER` env var is truthy, to serve the application from PAM workers
+ * Add `PamWorkerRunner`, used when the `PAM_WORKER` env var is truthy, to serve the application from PAM workers; it passes `worker_loop_max` to PAM only when the option or `FRANKENPHP_LOOP_MAX` is set
  * Boot the kernel in `FrankenPhpWorkerRunner` before waiting for each request
 
 8.2

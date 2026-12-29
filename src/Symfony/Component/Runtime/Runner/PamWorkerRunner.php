@@ -24,7 +24,7 @@ use Symfony\Component\Runtime\RunnerInterface;
  * PAM calls the request handler from its own event loop: the runner registers
  * it once with pam_handle_requests() and returns. After $loopMax requests, PAM
  * replaces the worker once its successor is ready; pass 0 or a negative integer
- * to never replace it.
+ * to leave it to PAM's own limit (pam start --max-requests).
  *
  * When the application is a KernelInterface, it is booted before the first
  * request and again after each one, once the response is sent, so that booting
