@@ -21,6 +21,8 @@ use Symfony\Component\Runtime\Runner\FrankenPhpWorkerRunner;
 use Symfony\Component\Runtime\Runner\PamWorkerRunner;
 use Symfony\Component\Runtime\SymfonyRuntime;
 
+require_once __DIR__.'/pam-function-mock.php';
+
 class SymfonyRuntimeTest extends TestCase
 {
     protected function tearDown(): void
